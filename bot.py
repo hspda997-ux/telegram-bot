@@ -13,6 +13,9 @@ balances = {}
 # Твоя ссылка на картинку (жаба)
 BANNER_URL = "https://github.com/hspda997-ux/telegram-bot/raw/refs/heads/main/48B1E20F-262E-4E0F-BEA2-7C89B994D726.png"
 
+# Ссылка на твой сайт (Static Site), который мы только что сделали
+WEB_APP_URL = "https://star-gift-app.onrender.com"
+
 def get_updates(offset):
     url = f"https://api.telegram.org/bot{TOKEN}/getUpdates?offset={offset}&timeout=10"
     try:
@@ -22,7 +25,6 @@ def get_updates(offset):
         time.sleep(3)
         return None
 
-# Функция для текста
 def send_message(chat_id, text, reply_markup=None):
     url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
     payload = {"chat_id": chat_id, "text": text}
@@ -35,7 +37,6 @@ def send_message(chat_id, text, reply_markup=None):
     except Exception as e:
         print("Ошибка отправки:", e, flush=True)
 
-# НОВАЯ Функция для отправки картинки с текстом
 def send_photo(chat_id, photo_url, caption, reply_markup=None):
     url = f"https://api.telegram.org/bot{TOKEN}/sendPhoto"
     payload = {
@@ -63,7 +64,6 @@ def answer_callback(callback_id, text=None):
     req = urllib.request.Request(url, data=data, headers={'Content-Type': 'application/json'})
     urllib.request.urlopen(req)
 
-# Заглушка для Render
 def run_dummy_server():
     port = int(os.environ.get("PORT", 8080))
     handler = http.server.SimpleHTTPRequestHandler
@@ -71,7 +71,7 @@ def run_dummy_server():
         httpd.serve_forever()
 
 threading.Thread(target=run_dummy_server, daemon=True).start()
-print("🎰 Казик-бот с картинкой запущен!", flush=True) 
+print("🎰 Бот запущен!", flush=True) 
 
 urllib.request.urlopen(f"https://api.telegram.org/bot{TOKEN}/deleteWebhook")
 
@@ -80,7 +80,9 @@ last_update_id = 0
 def get_main_keyboard():
     return {
         "inline_keyboard": [
-            [{"text": "🎰 Играть (ставка 100)", "callback_data": "play"}],
+            # Кнопка открытия Mini App
+            [{"text": "🚀 Открыть Star Gift", "web_app": {"url": WEB_APP_URL}}],
+            [{"text": "🎰 Быстрая игра (100)", "callback_data": "play"}],
             [{"text": "💰 Баланс", "callback_data": "balance"}]
         ]
     }
@@ -92,7 +94,6 @@ while True:
         for update in updates["result"]:
             last_update_id = update["update_id"] + 1
             
-            # Обработка кнопок
             if "callback_query" in update:
                 callback = update["callback_query"]
                 chat_id = callback["message"]["chat"]["id"]
@@ -115,7 +116,6 @@ while True:
                     else:
                         answer_callback(callback["id"], "❌ Недостаточно монет!")
 
-            # Обработка текста
             if "message" in update and "text" in update["message"]:
                 message = update["message"]
                 chat_id = message["chat"]["id"]
@@ -128,8 +128,7 @@ while True:
                     welcome_text = (
                         f"🏛 <b>Добро пожаловать в Star Gift!</b>\n\n"
                         f"💵 Твой баланс: <b>{balances[chat_id]} монет</b> 🪙\n\n"
-                        f"🌴 Расти в ранге, расти и бонусы. Играй и открывай новые уровни!\n\n"
-                        f"🛡 <i>Единственный актуальный бот — этот.</i>"
+                        f"🌴 Жми на кнопку ниже, чтобы открыть игру!"
                     )
                     send_photo(
                         chat_id, 
@@ -138,4 +137,4 @@ while True:
                         reply_markup=get_main_keyboard()
                     )
                 else:
-                    send_message(chat_id, "Используй кнопки для игры!", reply_markup=get_main_keyboard())
+                    send_message(chat_id, "Используй кнопки!", reply_markup=get_main_keyboard())
