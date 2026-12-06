@@ -5,9 +5,13 @@ import os
 import http.server
 import socketserver
 import threading
+import random
 
-# Токен будет браться из секретных настроек сервера Render
+# Токен берется из настроек сервера
 TOKEN = os.environ.get('BOT_TOKEN')
+
+# Словарь для хранения балансов игроков (сбрасывается при перезагрузке сервера)
+balances = {}
 
 def get_updates(offset):
     url = f"https://api.telegram.org/bot{TOKEN}/getUpdates?offset={offset}&timeout=10"
@@ -15,7 +19,6 @@ def get_updates(offset):
         with urllib.request.urlopen(url) as response:
             return json.loads(response.read().decode('utf-8'))
     except Exception as e:
-        print("Ошибка сети:", e)
         time.sleep(3)
         return None
 
@@ -28,7 +31,7 @@ def send_message(chat_id, text):
     except Exception as e:
         print("Ошибка отправки:", e)
 
-# --- Заглушка для Render (чтобы сервер не засыпал) ---
+# Заглушка для Render
 def run_dummy_server():
     port = int(os.environ.get("PORT", 8080))
     handler = http.server.SimpleHTTPRequestHandler
@@ -36,9 +39,7 @@ def run_dummy_server():
         httpd.serve_forever()
 
 threading.Thread(target=run_dummy_server, daemon=True).start()
-# ----------------------------------------------------
-
-print("🤖 Бот запущен в облаке!")
+print("🎰 Казик-бот запущен в облаке!")
 
 last_update_id = 0
 
@@ -54,9 +55,28 @@ while True:
                 chat_id = message["chat"]["id"]
                 text = message["text"].lower()
                 
+                # Выдаем новому игроку 1000 монет на старт
+                if chat_id not in balances:
+                    balances[chat_id] = 1000
+
                 if text == "/start":
-                    send_message(chat_id, "Привет! Я теперь работаю с сервера!")
-                elif text == "привет":
-                    send_message(chat_id, "И тебе привет! 🚀")
+                    send_message(chat_id, f"🎰 Добро пожаловать в Казик!\nТвой баланс: {balances[chat_id]} монет 🪙\n\nНапиши 'баланс', чтобы проверить счет.\nНапиши 'играть', чтобы сделать ставку в 100 монет.")
+                
+                elif text == "баланс" or text == "/balance":
+                    send_message(chat_id, f"Твой баланс: {balances[chat_id]} монет 🪙")
+                
+                elif text == "играть" or text == "/play":
+                    if balances[chat_id] >= 100:
+                        balances[chat_id] -= 100  # Забираем ставку
+                        # Игра: 50 на 50 (орел или решка)
+                        if random.choice([True, False]):
+                            win_amount = 200
+                            balances[chat_id] += win_amount
+                            send_message(chat_id, f"🎉 Ты выиграл {win_amount} монет!\nТвой новый баланс: {balances[chat_id]} 🪙")
+                        else:
+                            send_message(chat_id, f"😢 Ты проиграл 100 монет.\nТвой баланс: {balances[chat_id]} 🪙")
+                    else:
+                        send_message(chat_id, "❌ У тебя недостаточно монет для ставки (нужно 100).")
+                
                 else:
-                    send_message(chat_id, "Я тебя не понимаю. Напиши 'привет'.")
+                    send_message(chat_id, "Я тебя не понимаю. Напиши 'баланс' или 'играть'.")
