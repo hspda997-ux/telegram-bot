@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Star Gift</title>
+    <!-- Подключаем скрипт Telegram для Mini Apps -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            background-color: var(--tg-theme-bg-color, #17212b);
+            color: var(--tg-theme-text-color, #ffffff);
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        .banner {
+            width: 100%;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        .btn {
+            background-color: #8e44ad;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 10px;
+            font-weight: bold;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        .btn:active {
+            background-color: #732d91;
+        }
+        .balance {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h2>🎁 Star Gift</h2>
+    
+    <!-- Твой баннер. Ссылка та же самая, что мы вставили в бота -->
+    <img src="https://github.com/hspda997-ux/telegram-bot/raw/refs/heads/main/48B1E20F-262E-4E0F-BEA2-7C89B994D726.png" class="banner">
+    
+    <div class="balance">Твой баланс: 0 🪙</div>
+    
+    <button class="btn" onclick="alert('Тут будет открытие кейса!')">Открыть кейс</button>
+    <button class="btn" onclick="alert('Тут будет игра Плинко!')">Играть в Плинко</button>
+
+    <script>
+        // Инициализация Telegram WebApp
+        let tg = window.Telegram.WebApp;
+        tg.expand(); // Разворачиваем на весь экран
+    </script>
+</body>
+</html>
