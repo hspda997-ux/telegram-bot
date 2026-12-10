@@ -7,7 +7,7 @@ router = Router()
 
 # --- СИСТЕМА ПОДПИСКИ ---
 # ЗАМЕНИ 123456789 НА СВОЙ ID, КОТОРЫЙ УЗНАЛ У @userinfobot!
-ALLOWED_USERS = [123456789] 
+ALLOWED_USERS = [7912022300] 
 
 def is_subscribed(user_id: int) -> bool:
     return user_id in ALLOWED_USERS
