@@ -82,3 +82,24 @@ async def check_email(email: str) -> str:
                     return "❌ Не удалось проверить почту. Сервис временно недоступен."
     except Exception:
         return "❌ Ошибка при подключении к сервису проверки почты."
+
+
+async def check_ip(ip: str) -> str:
+    url = f"http://ip-api.com/json/{ip}?fields=status,message,country,regionName,city,isp,org,as,query"
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.get(url, timeout=10) as response:
+                data = await response.json()
+                if data.get("status") == "fail":
+                    return f"❌ Ошибка: {data.get('message', 'Неверный IP')}"
+                
+                return (
+                    f"🌐 <b>Информация об IP:</b> <code>{data.get('query')}</code>\n\n"
+                    f"📍 <b>Страна:</b> {data.get('country')}\n"
+                    f"🏙 <b>Регион/Город:</b> {data.get('regionName')}, {data.get('city')}\n"
+                    f"🏢 <b>Провайдер:</b> {data.get('isp')}\n"
+                    f"🏛 <b>Организация:</b> {data.get('org')}\n"
+                    f"🔢 <b>AS:</b> {data.get('as')}"
+                )
+    except Exception:
+        return "❌ Не удалось получить данные об IP. Попробуйте позже."
