@@ -8,7 +8,7 @@ router = Router()
 
 # --- СИСТЕМА ПОДПИСКИ (ЗАГЛУШКА) ---
 # Сюда мы будем добавлять ID тех, кто купил доступ. 
-ALLOWED_USERS = [123456789] # ПОЗЖЕ ЗАМЕНИ НА СВОЙ ID!
+ALLOWED_USERS = [7912022300] # ПОЗЖЕ ЗАМЕНИ НА СВОЙ ID!
 
 def is_subscribed(user_id: int) -> bool:
     return user_id in ALLOWED_USERS
