@@ -1,22 +1,35 @@
 from aiogram import Router
 from aiogram.filters import CommandStart, Command
-from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton
-from services.osint import check_username, check_link, check_email, check_ip
+from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton, FSInputFile
+from services.osint import check_username, check_link, check_email, check_ip, create_username_file
+import os
 
 router = Router()
 
 # --- СИСТЕМА ПОДПИСКИ ---
-# ЗАМЕНИ 123456789 НА СВОЙ ID, КОТОРЫЙ УЗНАЛ У @userinfobot!
-ALLOWED_USERS = [7912022300] 
+# ЗАМЕНИ 123456789 НА СВОЙ ID!
+ALLOWED_USERS = [123456789] 
 
 def is_subscribed(user_id: int) -> bool:
     return user_id in ALLOWED_USERS
+
+async def send_subscription_message(message: Message):
+    text = (
+        "🔒 Доступ ограничен\n\n"
+        "Этот бот является премиум-инструментом для OSINT-проверок.\n\n"
+        "Чтобы получить полный доступ ко всем функциям (поиск по никам, IP, ссылкам и почте), "
+        "необходимо приобрести подписку.\n\n"
+        "💳 Для покупки напишите: @specacamo"
+    )
+    keyboard = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="💬 Написать для покупки", url="https://t.me/specacamo")]
+    ])
+    await message.answer(text, reply_markup=keyboard)
 
 # --- КОМАНДЫ ---
 
 @router.message(CommandStart())
 async def cmd_start(message: Message):
-    # Убрали все < >, чтобы Telegram не искал теги
     await message.answer(
         f"Привет, {message.from_user.full_name}!\n"
         "Я твой личный OSINT-бот.\n\n"
@@ -44,7 +57,7 @@ async def cmd_help(message: Message):
 @router.message(Command("username"))
 async def cmd_username(message: Message):
     if not is_subscribed(message.from_user.id):
-        await message.answer("🔒 Для использования бота необходимо приобрести подписку.\nНапишите: @spacecamo")
+        await send_subscription_message(message)
         return
         
     args = message.text.split(maxsplit=1)
@@ -61,26 +74,36 @@ async def cmd_username(message: Message):
         await msg.edit_text(f"❌ Ничего не найдено для ника {username}.")
         return
         
-    response_text = f"👤 Результаты поиска для: {username}\n\n"
-    response_text += f"✅ Найдено на {len(results)} сайтах:\n\n"
+    # 1. Создаем файл
+    filename = create_username_file(username, results)
+    
+    # 2. Сообщение без тегов
+    response_text = f"👤 Найдено профилей: {len(results)}\n"
+    response_text += "Нажми на кнопки ниже, чтобы перейти, или скачай файл с полным отчетом."
     
     keyboard_buttons = []
     for site, url in results.items():
-        response_text += f"🔹 {site}\n"
         keyboard_buttons.append([InlineKeyboardButton(text=f"Перейти на {site}", url=url)])
         
     keyboard = InlineKeyboardMarkup(inline_keyboard=keyboard_buttons)
     
-    await msg.edit_text(
-        text=response_text, 
-        reply_markup=keyboard, 
-        disable_web_page_preview=True
+    # 3. Отправляем сообщение с кнопками
+    await msg.edit_text(text=response_text, reply_markup=keyboard, disable_web_page_preview=True)
+    
+    # 4. Отправляем файл
+    file_to_send = FSInputFile(filename)
+    await message.answer_document(
+        document=file_to_send, 
+        caption=f"📁 Полный отчет по нику: {username}"
     )
+    
+    # 5. Удаляем файл с сервера
+    os.remove(filename)
 
 @router.message(Command("link"))
 async def cmd_link(message: Message):
     if not is_subscribed(message.from_user.id):
-        await message.answer("🔒 Для использования бота необходимо приобрести подписку.\nНапишите: @spacecamo")
+        await send_subscription_message(message)
         return
         
     args = message.text.split(maxsplit=1)
@@ -99,7 +122,7 @@ async def cmd_link(message: Message):
 @router.message(Command("email"))
 async def cmd_email(message: Message):
     if not is_subscribed(message.from_user.id):
-        await message.answer("🔒 Для использования бота необходимо приобрести подписку.\nНапишите: @spacecamo")
+        await send_subscription_message(message)
         return
         
     args = message.text.split(maxsplit=1)
@@ -115,7 +138,7 @@ async def cmd_email(message: Message):
 @router.message(Command("ip"))
 async def cmd_ip(message: Message):
     if not is_subscribed(message.from_user.id):
-        await message.answer("🔒 Для использования бота необходимо приобрести подписку.\nНапишите: @spacecamo")
+        await send_subscription_message(message)
         return
         
     args = message.text.split(maxsplit=1)
@@ -126,5 +149,5 @@ async def cmd_ip(message: Message):
     ip_address = args[1].strip()
     msg = await message.answer(f"🔎 Ищу информацию об IP: {ip_address}...")
     result = await check_ip(ip_address)
-    # parse_mode="HTML" здесь безопасен, так как в функции check_ip мы контролируем теги
+    # Тут оставляем parse_mode="HTML", так как функция check_ip формирует безопасные теги <b> сама
     await msg.edit_text(result, parse_mode="HTML")
