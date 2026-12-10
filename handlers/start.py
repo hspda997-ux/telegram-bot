@@ -1,4 +1,4 @@
-from aiogram import Router, html
+from aiogram import Router
 from aiogram.filters import CommandStart, Command
 from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton
 from services.osint import check_username, check_link, check_email
@@ -7,9 +7,10 @@ router = Router()
 
 @router.message(CommandStart())
 async def cmd_start(message: Message):
+    # Убрали HTML-теги, чтобы Telegram не искал их и не падал
     await message.answer(
-        f"Привет, {html.quote(message.from_user.full_name)}!\n"
-        "Я твой личный OSINT-бот. Напиши /username <ник>, чтобы проверить, где он зарегистрирован."
+        f"Привет, {message.from_user.full_name}!\n"
+        "Я твой личный OSINT-бот. Напиши /username elonmusk, чтобы проверить, где он зарегистрирован."
     )
 
 @router.message(Command("help"))
@@ -18,9 +19,9 @@ async def cmd_help(message: Message):
         "Команды:\n"
         "/start — приветствие\n"
         "/help — эта справка\n"
-        "/username <ник> — поиск профиля\n"
-        "/link <ссылка> — проверка ссылки\n"
-        "/email <почта> — поиск почты"
+        "/username ник — поиск профиля\n"
+        "/link ссылка — проверка ссылки\n"
+        "/email почта — поиск почты"
     )
 
 @router.message(Command("username"))
@@ -28,20 +29,23 @@ async def cmd_username(message: Message):
     args = message.text.split(maxsplit=1)
     
     if len(args) < 2:
-        await message.answer("Пожалуйста, напиши ник после команды. Например: <code>/username elonmusk</code>", parse_mode="HTML")
+        await message.answer("Пожалуйста, напиши ник после команды. Например: /username elonmusk")
         return
         
     username = args[1].strip()
-    msg = await message.answer(f"🔎 Ищу <b>{html.quote(username)}</b> по базам сайтов...", parse_mode="HTML")
+    
+    # Сообщение без тегов
+    msg = await message.answer(f"🔎 Ищу {username} по базам сайтов...")
     
     results = await check_username(username)
     
     if not results:
-        await msg.edit_text(f"❌ Ничего не найдено для ника <b>{html.quote(username)}</b>.")
+        await msg.edit_text(f"❌ Ничего не найдено для ника {username}.")
         return
         
-    response_text = f"👤 <b>Результаты поиска для:</b> <code>{html.quote(username)}</code>\n\n"
-    response_text += f"✅ <b>Найдено на {len(results)} сайтах:</b>\n\n"
+    # Формируем ответ без HTML-тегов
+    response_text = f"👤 Результаты поиска для: {username}\n\n"
+    response_text += f"✅ Найдено на {len(results)} сайтах:\n\n"
     
     keyboard_buttons = []
     for site, url in results.items():
@@ -53,7 +57,6 @@ async def cmd_username(message: Message):
     await msg.edit_text(
         text=response_text, 
         reply_markup=keyboard, 
-        parse_mode="HTML",
         disable_web_page_preview=True
     )
 
@@ -61,7 +64,7 @@ async def cmd_username(message: Message):
 async def cmd_link(message: Message):
     args = message.text.split(maxsplit=1)
     if len(args) < 2:
-        await message.answer("Напиши ссылку после команды. Например:\n<code>/link https://example.com</code>", parse_mode="HTML")
+        await message.answer("Напиши ссылку после команды. Например: /link https://example.com")
         return
     
     url = args[1].strip()
@@ -70,16 +73,16 @@ async def cmd_link(message: Message):
         
     msg = await message.answer("🔎 Проверяю ссылку на вирусы и фишинг...")
     result = await check_link(url)
-    await msg.edit_text(result, parse_mode="HTML", disable_web_page_preview=True)
+    await msg.edit_text(result, disable_web_page_preview=True)
 
 @router.message(Command("email"))
 async def cmd_email(message: Message):
     args = message.text.split(maxsplit=1)
     if len(args) < 2:
-        await message.answer("Напиши почту после команды. Например:\n<code>/email test@gmail.com</code>", parse_mode="HTML")
+        await message.answer("Напиши почту после команды. Например: /email test@gmail.com")
         return
         
     email = args[1].strip()
-    msg = await message.answer(f"🔎 Ищу почту <b>{html.quote(email)}</b> в открытых базах утечек...", parse_mode="HTML")
+    msg = await message.answer(f"🔎 Ищу почту {email} в открытых базах утечек...")
     result = await check_email(email)
-    await msg.edit_text(result, parse_mode="HTML")
+    await msg.edit_text(result)
