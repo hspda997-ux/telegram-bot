@@ -103,3 +103,14 @@ async def check_ip(ip: str) -> str:
                 )
     except Exception:
         return "❌ Не удалось получить данные об IP. Попробуйте позже."
+
+def create_username_file(username: str, results: dict) -> str:
+    filename = f"osint_{username}.txt"
+    with open(filename, "w", encoding="utf-8") as f:
+        f.write(f"=== OSINT Отчет по нику: {username} ===\n\n")
+        f.write(f"Найдено совпадений: {len(results)}\n\n")
+        f.write("Ссылки на профили:\n")
+        f.write("-" * 30 + "\n")
+        for site, url in results.items():
+            f.write(f"[{site}]: {url}\n")
+    return filename
