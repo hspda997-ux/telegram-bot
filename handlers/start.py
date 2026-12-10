@@ -10,7 +10,7 @@ import os
 router = Router()
 
 # --- НАСТРОЙКИ ПОДПИСКИ ---
-ADMIN_ID = 123456789  # ЗАМЕНИ НА СВОЙ ID!
+ADMIN_ID = 7912022300  # ЗАМЕНИ НА СВОЙ ID!
 
 def is_subscribed(user_id: int) -> bool:
     if user_id == ADMIN_ID:
