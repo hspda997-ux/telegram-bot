@@ -2,13 +2,12 @@ from aiogram import Router
 from aiogram.filters import CommandStart, Command
 from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton
 from services.osint import check_username, check_link, check_email, check_ip
-import os
 
 router = Router()
 
-# --- СИСТЕМА ПОДПИСКИ (ЗАГЛУШКА) ---
-# Сюда мы будем добавлять ID тех, кто купил доступ. 
-ALLOWED_USERS = [7912022300] # ПОЗЖЕ ЗАМЕНИ НА СВОЙ ID!
+# --- СИСТЕМА ПОДПИСКИ ---
+# ЗАМЕНИ 123456789 НА СВОЙ ID, КОТОРЫЙ УЗНАЛ У @userinfobot!
+ALLOWED_USERS = [123456789] 
 
 def is_subscribed(user_id: int) -> bool:
     return user_id in ALLOWED_USERS
@@ -17,14 +16,15 @@ def is_subscribed(user_id: int) -> bool:
 
 @router.message(CommandStart())
 async def cmd_start(message: Message):
+    # Убрали все < >, чтобы Telegram не искал теги
     await message.answer(
         f"Привет, {message.from_user.full_name}!\n"
         "Я твой личный OSINT-бот.\n\n"
         "Доступные команды:\n"
-        "/username <ник> — поиск профиля\n"
-        "/link <ссылка> — проверка ссылки\n"
-        "/email <почта> — поиск почты\n"
-        "/ip <айпи> — информация об IP"
+        "/username ник — поиск профиля\n"
+        "/link ссылка — проверка ссылки\n"
+        "/email почта — поиск почты\n"
+        "/ip айпи — информация об IP"
     )
 
 @router.message(Command("help"))
@@ -39,7 +39,7 @@ async def cmd_help(message: Message):
         "/ip айпи — информация об IP"
     )
 
-# --- ЗАЩИЩЕННЫЕ КОМАНДЫ (ТРЕБУЮТ ПОДПИСКУ) ---
+# --- ЗАЩИЩЕННЫЕ КОМАНДЫ ---
 
 @router.message(Command("username"))
 async def cmd_username(message: Message):
@@ -126,4 +126,5 @@ async def cmd_ip(message: Message):
     ip_address = args[1].strip()
     msg = await message.answer(f"🔎 Ищу информацию об IP: {ip_address}...")
     result = await check_ip(ip_address)
+    # parse_mode="HTML" здесь безопасен, так как в функции check_ip мы контролируем теги
     await msg.edit_text(result, parse_mode="HTML")
