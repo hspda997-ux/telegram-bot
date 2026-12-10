@@ -1,16 +1,30 @@
 from aiogram import Router
 from aiogram.filters import CommandStart, Command
 from aiogram.types import Message, InlineKeyboardMarkup, InlineKeyboardButton
-from services.osint import check_username, check_link, check_email
+from services.osint import check_username, check_link, check_email, check_ip
+import os
 
 router = Router()
 
+# --- СИСТЕМА ПОДПИСКИ (ЗАГЛУШКА) ---
+# Сюда мы будем добавлять ID тех, кто купил доступ. 
+ALLOWED_USERS = [123456789] # ПОЗЖЕ ЗАМЕНИ НА СВОЙ ID!
+
+def is_subscribed(user_id: int) -> bool:
+    return user_id in ALLOWED_USERS
+
+# --- КОМАНДЫ ---
+
 @router.message(CommandStart())
 async def cmd_start(message: Message):
-    # Убрали HTML-теги, чтобы Telegram не искал их и не падал
     await message.answer(
         f"Привет, {message.from_user.full_name}!\n"
-        "Я твой личный OSINT-бот. Напиши /username elonmusk, чтобы проверить, где он зарегистрирован."
+        "Я твой личный OSINT-бот.\n\n"
+        "Доступные команды:\n"
+        "/username <ник> — поиск профиля\n"
+        "/link <ссылка> — проверка ссылки\n"
+        "/email <почта> — поиск почты\n"
+        "/ip <айпи> — информация об IP"
     )
 
 @router.message(Command("help"))
@@ -21,20 +35,24 @@ async def cmd_help(message: Message):
         "/help — эта справка\n"
         "/username ник — поиск профиля\n"
         "/link ссылка — проверка ссылки\n"
-        "/email почта — поиск почты"
+        "/email почта — поиск почты\n"
+        "/ip айпи — информация об IP"
     )
+
+# --- ЗАЩИЩЕННЫЕ КОМАНДЫ (ТРЕБУЮТ ПОДПИСКУ) ---
 
 @router.message(Command("username"))
 async def cmd_username(message: Message):
+    if not is_subscribed(message.from_user.id):
+        await message.answer("🔒 Для использования бота необходимо приобрести подписку.\nНапишите: @spacecamo")
+        return
+        
     args = message.text.split(maxsplit=1)
-    
     if len(args) < 2:
         await message.answer("Пожалуйста, напиши ник после команды. Например: /username elonmusk")
         return
         
     username = args[1].strip()
-    
-    # Сообщение без тегов
     msg = await message.answer(f"🔎 Ищу {username} по базам сайтов...")
     
     results = await check_username(username)
@@ -43,7 +61,6 @@ async def cmd_username(message: Message):
         await msg.edit_text(f"❌ Ничего не найдено для ника {username}.")
         return
         
-    # Формируем ответ без HTML-тегов
     response_text = f"👤 Результаты поиска для: {username}\n\n"
     response_text += f"✅ Найдено на {len(results)} сайтах:\n\n"
     
@@ -62,6 +79,10 @@ async def cmd_username(message: Message):
 
 @router.message(Command("link"))
 async def cmd_link(message: Message):
+    if not is_subscribed(message.from_user.id):
+        await message.answer("🔒 Для использования бота необходимо приобрести подписку.\nНапишите: @spacecamo")
+        return
+        
     args = message.text.split(maxsplit=1)
     if len(args) < 2:
         await message.answer("Напиши ссылку после команды. Например: /link https://example.com")
@@ -77,6 +98,10 @@ async def cmd_link(message: Message):
 
 @router.message(Command("email"))
 async def cmd_email(message: Message):
+    if not is_subscribed(message.from_user.id):
+        await message.answer("🔒 Для использования бота необходимо приобрести подписку.\nНапишите: @spacecamo")
+        return
+        
     args = message.text.split(maxsplit=1)
     if len(args) < 2:
         await message.answer("Напиши почту после команды. Например: /email test@gmail.com")
@@ -86,3 +111,19 @@ async def cmd_email(message: Message):
     msg = await message.answer(f"🔎 Ищу почту {email} в открытых базах утечек...")
     result = await check_email(email)
     await msg.edit_text(result)
+
+@router.message(Command("ip"))
+async def cmd_ip(message: Message):
+    if not is_subscribed(message.from_user.id):
+        await message.answer("🔒 Для использования бота необходимо приобрести подписку.\nНапишите: @spacecamo")
+        return
+        
+    args = message.text.split(maxsplit=1)
+    if len(args) < 2:
+        await message.answer("Напиши IP-адрес после команды. Например: /ip 8.8.8.8")
+        return
+        
+    ip_address = args[1].strip()
+    msg = await message.answer(f"🔎 Ищу информацию об IP: {ip_address}...")
+    result = await check_ip(ip_address)
+    await msg.edit_text(result, parse_mode="HTML")
